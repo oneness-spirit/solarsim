@@ -46,7 +46,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr);padding:8px}.top .acts{margin-left:0}}
 </style>
 <header class="top">
- <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1220</span></h1>
+ <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1221</span></h1>
  <label for="region">지역 <select id="region"></select></label>
  <label for="date">날짜 <input id="date" type="date"></label>
  <div class="seg" id="seasons" role="group" aria-label="절기 바로가기"><button data-d="03-20">춘분</button><button data-d="06-21">하지</button><button data-d="09-23">추분</button><button data-d="12-21">동지</button></div>
@@ -1181,37 +1181,43 @@ function flowPath(x,P,p,pmax,col,bad,tm){
 function phaseVals(){const pac=NOW.pac,vb=S.grid/Math.sqrt(3),kv=vb/220;const V=[0,1,2].map(k=>vb+(1.6*pac/S.inv.pac+0.5*Math.sin(S.minute/11+k*2.1)+[0.6,-0.3,0.1][k])*kv);const I=[0,1,2].map(k=>pac>0?pac*1000/3*[1.003,0.998,0.999][k]/(V[k]*0.99):0);return {V,I};}
 function box(x,X,Y,w,h,stroke,fill){x.fillStyle=fill||'#1D2427';x.strokeStyle=stroke;x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,7):x.rect(X,Y,w,h);x.fill();x.stroke();}
 function drawFlow(x,W,H){
- const n=NOW,tm=performance.now()/1000,nm=S.inv.nm,mp=n.mppt||[],F=effFaults(S);
+ const n=NOW,tm=performance.now()/1000,nm=S.inv.nm,mp=n.mppt||[];
  x.fillStyle='#12181A';x.fillRect(0,0,W,H);
- const top=72,bot=H-62,mid=(top+bot)/2,sw=Math.max(120,W*0.15),mw=Math.max(96,W*0.11),iw=Math.max(130,W*0.15);
- const xs=Math.max(16,W*0.03),xm=W*0.34,xi=W*0.54,xg=W*0.80;
+ const top=86,bot=H-62,mid=(top+bot)/2,xs=Math.max(14,W*0.025);
+ const invX=W*0.30,invW=W*0.44,invY=top-30,invH=bot-top+46;
+ const sw=Math.min(W*0.2,invX-xs-36),mw=Math.min(118,invW*0.34),xm=invX+16,cw=Math.max(112,invW*0.3),cx=invX+invW-cw-16,ch=Math.min(170,invH-80),cy=mid-ch/2+8;
  const sy=k=>top+(k+0.5)*(bot-top)/4,hM=(bot-top)/nm,my=j=>top+(j+0.5)*hM,mh=Math.min(54,hM-6);
- const strMax=G.p.p*S.n/1000,map=mpptMap(S);
+ const strMax=G.p.p*S.n/1000,map=mpptMap(S),pole=Math.min(W-70,W*0.86);
  x.textBaseline='middle';
- for(let k=0;k<4;k++){const s=n.str[k],j=s.mppt??map[k],bad=s.flag==='open'||n.trip;flowPath(x,sCurve([xs+sw,sy(k)],[xm,my(j)]),s.p,strMax,'#F2B84B',bad&&s.flag==='open',tm);}
- const ih=Math.min(240,bot-top),iy=mid-ih/2;
- mp.forEach((g,j)=>{if(!g.used)return;const ty=iy+20+(ih-40)*(nm>1?j/(nm-1):0.5);flowPath(x,sCurve([xm+mw,my(j)],[xi,ty]),g.p,strMax*g.strs.length,'#F2B84B',n.trip,tm);});
- const {V,I}=phaseVals(),PH=[['R','#D4A06B'],['S','#E7ECEA'],['T','#B5B5B5']],pole=xg+40;
- PH.forEach(([nmP,col],k)=>{const y=mid-36+k*36;flowPath(x,[[xi+iw,y],[pole-6,y]],n.pac/3,S.inv.pac/3,'#7FC4E0',n.trip,tm);x.fillStyle=col;x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(nmP,xi+iw+10,y-11);x.font='10px IBM Plex Mono, monospace';x.fillStyle='#7FC4E0';x.fillText(`${fx(V[k],0)}V ${fx(I[k],1)}A`,xi+iw+24,y-11);});
- // strings
+ // 인버터 외함
+ box(x,invX,invY,invW,invH,n.trip?'#A3261B':'#F2B84B','#161D20');
+ x.fillStyle='#E7ECEA';x.font='bold 14px Noto Sans KR, sans-serif';x.fillText('인버터',invX+14,invY+18);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText(`3상 ${S.inv.pac} kW · MPPT ${nm}개 · 최대 ${fx(S.inv.imax,0)} A`,invX+64,invY+18);
+ // 스트링 → MPPT
+ for(let k=0;k<4;k++){const s=n.str[k],j=s.mppt??map[k];flowPath(x,sCurve([xs+sw,sy(k)],[xm,my(j)]),s.p,strMax,'#F2B84B',s.flag==='open',tm);}
+ // MPPT → 변환부
+ mp.forEach((g,j)=>{if(!g.used)return;const ty=cy+16+(ch-32)*(nm>1?j/(nm-1):0.5);flowPath(x,sCurve([xm+mw,my(j)],[cx,ty]),g.p,strMax*g.strs.length,'#F2B84B',n.trip,tm);});
+ // AC 출력
+ const {V,I}=phaseVals(),PH=[['R','#D4A06B'],['S','#E7ECEA'],['T','#B5B5B5']];
+ PH.forEach(([p,col],k)=>{const y=mid-28+k*36;flowPath(x,[[cx+cw,y],[pole-6,y]],n.pac/3,S.inv.pac/3,'#7FC4E0',n.trip,tm);x.fillStyle=col;x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(p,invX+invW+8,y-11);x.font='10px IBM Plex Mono, monospace';x.fillStyle='#7FC4E0';x.fillText(`${fx(V[k],0)}V ${fx(I[k],1)}A`,invX+invW+22,y-11);});
+ // 스트링 상자
  for(let k=0;k<4;k++){const s=n.str[k],y=sy(k),bh=Math.min(62,(bot-top)/4-8);box(x,xs,y-bh/2,sw,bh,s.flag==='open'?'#A3261B':SCOL[k]);
   x.fillStyle=SCOL[k];x.font='bold 13px Noto Sans KR, sans-serif';x.fillText('S'+(k+1),xs+10,y-bh/2+14);x.fillStyle='#9FAAA6';x.font='11px Noto Sans KR, sans-serif';x.fillText(SDESC[k],xs+34,y-bh/2+14);
   x.fillStyle='#E7ECEA';x.font='12px IBM Plex Mono, monospace';x.fillText(`${fx(s.v,0)} V · ${fx(s.i,1)} A`,xs+10,y+4);x.fillStyle='#F2C46B';x.fillText(`${fx(s.p,2)} kW`,xs+10,y+bh/2-12);}
- // mppts
- mp.forEach((g,j)=>{const y=my(j);if(!g.used){x.globalAlpha=0.45;box(x,xm,y-mh/2,mw,mh,'#2E383C','#151B1E');x.fillStyle='#5A666B';x.font='11px Noto Sans KR, sans-serif';x.fillText(`MPPT ${j+1} 미사용`,xm+8,y);x.globalAlpha=1;return;}
-  const warn=g.lim||g.miss>0.05;box(x,xm,y-mh/2,mw,mh,warn?'#F2B84B':'#3A464B');x.fillStyle='#E7ECEA';x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(`MPPT ${j+1}`,xm+8,y-(mh>40?12:0));
-  if(mh>40){x.font='11px IBM Plex Mono, monospace';x.fillStyle=warn?'#F2C46B':'#9FAAA6';x.fillText(`${fx(g.v,0)}V ${fx(g.i,1)}A`,xm+8,y+5);x.fillStyle=warn?'#F2C46B':'#E7ECEA';x.fillText(`${fx(g.p,2)} kW${g.lim?' 한도':g.miss>0.05?' 불일치':''}`,xm+8,y+19);}else{x.font='10px IBM Plex Mono, monospace';x.fillStyle='#9FAAA6';x.fillText(`${fx(g.p,1)}kW`,xm+mw-44,y);}});
- // inverter
+ // MPPT 상자 (인버터 안)
+ mp.forEach((g,j)=>{const y=my(j);if(!g.used){x.globalAlpha=0.45;box(x,xm,y-mh/2,mw,mh,'#2E383C','#12181A');x.fillStyle='#5A666B';x.font='11px Noto Sans KR, sans-serif';x.fillText(`MPPT ${j+1} 미사용`,xm+8,y);x.globalAlpha=1;return;}
+  const warn=g.lim||g.miss>0.05;box(x,xm,y-mh/2,mw,mh,warn?'#F2B84B':'#3A464B','#1D2427');x.fillStyle='#E7ECEA';x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(`MPPT ${j+1}`,xm+8,y-(mh>40?14:0));
+  if(mh>40){x.font='11px IBM Plex Mono, monospace';x.fillStyle=warn?'#F2C46B':'#9FAAA6';x.fillText(`${fx(g.v,0)}V ${fx(g.i,1)}A`,xm+8,y+3);x.fillStyle=warn?'#F2C46B':'#E7ECEA';x.fillText(`${fx(g.p,2)} kW${g.lim?' 한도':g.miss>0.05?' 불일치':''}`,xm+8,y+17);}else{x.font='10px IBM Plex Mono, monospace';x.fillStyle='#9FAAA6';x.textAlign='right';x.fillText(`${fx(g.p,1)}kW`,xm+mw-6,y);x.textAlign='left';}});
+ // 변환부
  const st=n.trip?['트립','#F09595']:n.pac>0?(n.clip>0.01?['클리핑','#F2C46B']:['운전','#8FD8A8']):['대기','#9FAAA6'];
- box(x,xi,iy,iw,ih,n.trip?'#A3261B':'#F2B84B');x.fillStyle='#E7ECEA';x.font='bold 15px Noto Sans KR, sans-serif';x.fillText('인버터',xi+12,iy+22);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText(`3상 ${S.inv.pac} kW · MPPT ${nm}`,xi+12,iy+42);
- x.font='12px IBM Plex Mono, monospace';x.fillStyle='#F2C46B';x.fillText(`DC ${fx(n.pdc,2)} kW`,xi+12,iy+ih/2-6);x.fillStyle='#7FC4E0';x.fillText(`AC ${fx(n.pac,2)} kW`,xi+12,iy+ih/2+14);
- x.fillStyle=st[1];x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(st[0],xi+12,iy+ih-18);
- if(n.clip>0.01&&!RM){x.fillStyle='rgba(159,170,166,.7)';for(let i=0;i<8;i++){const ph=(tm*0.8+i/8)%1;x.beginPath();x.arc(xi-12+Math.sin(i*1.7)*10,iy+ih*0.5+ph*ih*0.6,2.2,0,7);x.fill();}x.font='10px Noto Sans KR, sans-serif';x.fillText(`버림 ${fx(n.clip,2)} kW`,xi-58,iy+ih-6);}
- // pole + transformer
+ box(x,cx,cy,cw,ch,'#3A464B','#1D2427');x.fillStyle='#E7ECEA';x.font='bold 13px Noto Sans KR, sans-serif';x.fillText('DC → AC 변환',cx+10,cy+18);
+ x.font='12px IBM Plex Mono, monospace';x.fillStyle='#F2C46B';x.fillText(`DC ${fx(n.pdc,2)} kW`,cx+10,cy+ch/2-8);x.fillStyle='#7FC4E0';x.fillText(`AC ${fx(n.pac,2)} kW`,cx+10,cy+ch/2+12);
+ x.fillStyle=st[1];x.font='bold 12px Noto Sans KR, sans-serif';x.fillText(st[0],cx+10,cy+ch-16);
+ if(n.clip>0.01&&!RM){x.fillStyle='rgba(159,170,166,.7)';for(let i=0;i<8;i++){const ph=(tm*0.8+i/8)%1;x.beginPath();x.arc(cx-12+Math.sin(i*1.7)*8,cy+ch*0.5+ph*ch*0.5,2.2,0,7);x.fill();}x.font='10px Noto Sans KR, sans-serif';x.fillText(`버림 ${fx(n.clip,2)} kW`,cx-6,cy+ch+12);}
+ // 전주 + 변압기
  x.fillStyle='#8A8F92';x.fillRect(pole,mid-110,8,250);x.fillRect(pole-24,mid-92,56,6);
- for(let k=0;k<3;k++){const bx=pole+14+k*22;x.fillStyle='#5F6A70';x.strokeStyle='#9FAAA6';x.fillRect(bx,mid-80,20,34);x.strokeRect(bx,mid-80,20,34);}
- x.fillStyle='#E7ECEA';x.font='bold 13px Noto Sans KR, sans-serif';x.textAlign='center';x.fillText('계통',pole+4,mid+156);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText(`${S.grid} V · ${n.pac>0?fx(grid3().f,2):'–'} Hz`,pole+4,mid+174);x.textAlign='left';
- x.textAlign='right';x.fillStyle='#E7ECEA';x.font='bold 15px Noto Sans KR, sans-serif';x.fillText(`에너지 흐름 · ${hm(S.minute)}`,W-14,26);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText('점의 속도·크기 = 구간 전력',W-14,46);x.textAlign='left';
+ for(let k=0;k<3;k++){const bx=pole+14+k*20;x.fillStyle='#5F6A70';x.strokeStyle='#9FAAA6';x.lineWidth=1;x.fillRect(bx,mid-80,18,34);x.strokeRect(bx,mid-80,18,34);}
+ x.fillStyle='#E7ECEA';x.font='bold 13px Noto Sans KR, sans-serif';x.textAlign='center';x.fillText('계통',pole+4,mid+156);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText(`${S.grid} V · ${n.pac>0?fx(grid3().f,2):'–'} Hz`,pole+4,mid+174);
+ x.textAlign='right';x.fillStyle='#E7ECEA';x.font='bold 15px Noto Sans KR, sans-serif';x.fillText(`에너지 흐름 · ${hm(S.minute)}`,W-14,24);x.font='11px Noto Sans KR, sans-serif';x.fillStyle='#9FAAA6';x.fillText('점의 속도·크기 = 구간 전력',W-14,42);x.textAlign='left';
  if(n.el<=0&&n.pdc<=0){x.fillStyle='rgba(18,24,26,.7)';x.fillRect(0,mid-24,W,48);x.fillStyle='#E7ECEA';x.textAlign='center';x.font='bold 16px Noto Sans KR, sans-serif';x.fillText('밤 · 발전 없음',W/2,mid);x.textAlign='left';}
  x.textBaseline='alphabetic';
 }
