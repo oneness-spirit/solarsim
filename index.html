@@ -47,7 +47,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr);padding:8px}.top .acts{margin-left:0}}
 </style>
 <header class="top">
- <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1238</span></h1>
+ <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1242</span></h1>
  <label for="region">지역 <select id="region"></select></label>
  <label for="date">날짜 <input id="date" type="date"></label>
  <div class="seg" id="seasons" role="group" aria-label="절기 바로가기"><button data-d="03-20">춘분</button><button data-d="06-21">하지</button><button data-d="09-23">추분</button><button data-d="12-21">동지</button></div>
@@ -68,6 +68,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .r .stp{width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:#2A3438;color:#D4DBD8;cursor:pointer;touch-action:manipulation}
 .r .stp:hover{background:#3A464B;color:#F2C46B}
 .r .stp:focus-visible{outline:2px solid #F2B84B;outline-offset:1px}
+.azb{width:28px;height:28px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:#2A3438;color:#D4DBD8;cursor:pointer;touch-action:manipulation}
+.azb svg,.r .stp svg{pointer-events:none}
+.azb:hover{background:#3A464B;color:#F2C46B}
+.azb:focus-visible{outline:2px solid #F2B84B;outline-offset:1px}
+.azb:disabled{opacity:.3;cursor:default;background:#2A3438;color:#D4DBD8}
 .r .stp:disabled{opacity:.3;cursor:default;background:#2A3438;color:#D4DBD8}
 .r:has(.stp){gap:4px}
 .r:has(.stp) output{width:46px}
@@ -376,11 +381,15 @@ function buildGeom(S){
  const f=[Math.sin(A),Math.cos(A),0],b=[-f[0],-f[1],0],r=[-Math.cos(A),Math.sin(A),0];
  const Wrow=N*W+(N-1)*0.02,v0=[0,Ltot*ct+S.gap];
  const P=(u,v,z)=>[r[0]*u+b[0]*v,r[1]*u+b[1]*v,z];
- const PI=Math.min(0.2,Ltot*0.1),gr=groundOf(S),gAt=(k,s)=>{const c=P(0,v0[k]+s*ct,0);return gr.zg(c[0],c[1]);};
- const base=[0,1].map(k=>gAt(k,PI)),z0=base.map(b=>b+S.h-PI*st),ps=[PI,Ltot-PI];
- const hr=[0,1].map(k=>z0[k]+(Ltot-PI)*st-gAt(k,Ltot-PI)),hc=[0,1].map(k=>z0[k]-gAt(k,0));
- const on=(k,u,s)=>P(u,v0[k]+s*ct,z0[k]+s*st);
- const n=[f[0]*st,f[1]*st,ct];
+ const PI=Math.min(0.2,Ltot*0.1),gr=groundOf(S),gAt=(k,s,u=0)=>{const c=P(u,v0[k]+s*ct,0);return gr.zg(c[0],c[1]);};
+ const g2=gr.gx*r[0]+gr.gy*r[1],follow=S.frame==='follow',cz=follow?g2:0,ue=Wrow/2-0.3,us=[-ue,0,ue];
+ const base=[0,1].map(k=>follow?gAt(k,PI):Math.max(gAt(k,PI,-ue),gAt(k,PI,ue))),z0=base.map(b=>b+S.h-PI*st),ps=[PI,Ltot-PI];
+ const zAt=(k,u,s)=>z0[k]+s*st+u*cz,rng2=a=>[Math.min(...a),Math.max(...a)];
+ const hf=[0,1].map(k=>rng2(us.map(u=>zAt(k,u,PI)-gAt(k,PI,u)))),hrR=[0,1].map(k=>rng2(us.map(u=>zAt(k,u,Ltot-PI)-gAt(k,Ltot-PI,u))));
+ const hr=hrR.map(a=>a[0]),hc=[0,1].map(k=>Math.min(...us.map(u=>zAt(k,u,0)-gAt(k,0,u))));
+ const on=(k,u,s)=>P(u,v0[k]+s*ct,z0[k]+s*st+u*cz);
+ const n=(()=>{const U=[r[0],r[1],cz],V=[b[0]*ct,b[1]*ct,st];let c=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]];const l=Math.hypot(c[0],c[1],c[2])||1;c=c.map(x=>x/l);if(c[2]<0)c=c.map(x=>-x);return c;})();
+ const effTilt=Math.acos(clamp(n[2],-1,1))/D2R,effAz=((Math.atan2(n[0],n[1])/D2R)+360)%360;
  const mixed=S.wiring==='mixed'&&N%2===0;
  const mods=[],strings=[[],[],[],[]];
  for(let k=0;k<2;k++)for(let tr=0;tr<2;tr++)for(let c=0;c<N;c++){
@@ -395,9 +404,9 @@ function buildGeom(S){
   mods.push(m);strings[sidx].push(m);
  }
  strings.forEach(a=>a.sort((x,y)=>x.idx-y.idx));
- const rect=[0,1].map(k=>{const O=on(k,-Wrow/2,0);const U=[r[0]*Wrow,r[1]*Wrow,0];const Sv=[b[0]*ct*Ltot,b[1]*ct*Ltot,st*Ltot];return {O,U,S:Sv,uu:dot(U,U),ss:dot(Sv,Sv)};});
+ const rect=[0,1].map(k=>{const O=on(k,-Wrow/2,0);const U=[r[0]*Wrow,r[1]*Wrow,cz*Wrow];const Sv=[b[0]*ct*Ltot,b[1]*ct*Ltot,st*Ltot];return {O,U,S:Sv,uu:dot(U,U),ss:dot(Sv,Sv)};});
  let xs=[],ys=[];mods.forEach(m=>m.corners.forEach(c=>{xs.push(c[0]);ys.push(c[1]);}));
- return {p,W,L,N,t,ct,st,Ltot,f,b,r,Wrow,v0,n,mods,strings,rect,P,on,mixed,z0,ps,hr,hc,gx:gr.gx,gy:gr.gy,zg:gr.zg,base,g1:gr.gx*b[0]+gr.gy*b[1],g2:gr.gx*r[0]+gr.gy*r[1],
+ return {p,W,L,N,t,ct,st,Ltot,f,b,r,Wrow,v0,n,mods,strings,rect,P,on,mixed,z0,ps,hr,hc,hf,hrR,cz,nz:n[2],effTilt,effAz,gx:gr.gx,gy:gr.gy,zg:gr.zg,base,g1:gr.gx*b[0]+gr.gy*b[1],g2:gr.gx*r[0]+gr.gy*r[1],
   bx:[Math.min(...xs),Math.max(...xs)],by:[Math.min(...ys),Math.max(...ys)],rise:Ltot*st};
 }
 function hitRect(p,s,R,n){
@@ -460,14 +469,14 @@ function stepCalc(S,G,O,y,m,d,min,opt){
  const snow=w==='snow',alb=snow?ALB.snow:(ALB[S.ground]??0.2);
  const ghi=irr.dni*Math.max(0,s[2])+irr.dhi;
  const cosI=dot(G.n,s),terr=s[2]-G.gx*s[0]-G.gy*s[1]>0.003,beam=cosI>0&&s[2]>0&&terr?irr.dni*cosI:0;
- const dF=irr.dhi*(1+G.ct)/2+ghi*alb*(1-G.ct)/2,Gref=beam+dF;
+ const dF=irr.dhi*(1+G.nz)/2+ghi*alb*(1-G.nz)/2,Gref=beam+dF;
  const bi=S.modType==='bi',bif=bi?S.bif/100:0;
  const weeds=S.weed&&S.weed.on&&!opt.typ;
  const hw=weeds?(S.weed.mode==='auto'?Math.min(1.5,0.1+0.06*S.weed.weeks):S.weed.h):0,wd=weeds?WEED_D[S.weed.dens]:0;
  const hcl=Math.max(0.1,S.h-0.2*Math.sin(S.tilt*D2R)),grnd=clamp(0.3+0.22*hcl,0.3,0.9);
  let albR=alb;if(hw>0)albR*=1-0.6*wd*Math.min(1,hw/hcl);
  const rearBlock=hw>0?Math.min(0.8,0.5*wd*Math.min(1,hw/hcl)):0;
- const Grear=((1+G.ct)/2*albR*(irr.dhi*0.75+irr.dni*Math.max(0,s[2])*grnd)+(1-G.ct)/2*irr.dhi)*(1-rearBlock);
+ const Grear=((1+G.nz)/2*albR*(irr.dhi*0.75+irr.dni*Math.max(0,s[2])*grnd)+(1-G.nz)/2*irr.dhi)*(1-rearBlock);
  const rearEff=bif*Grear*(1-S.rearShade/100);
  const soil=(w==='rain'||opt.typ)?(opt.typ?S.soil/200:0):S.soil/100;
  const tc=ta+Gref/800*25*(9.5/(5.7+3.8*S.ws));
@@ -591,7 +600,7 @@ const SDESC=['1번 · 위','1번 · 아래','2번 · 위','2번 · 아래'];
 const WXN={clear:'맑음',partly:'구름 조금',overcast:'흐림',rain:'비',snow:'눈',fog:'안개·황사'};
 const GRN={grass:'잔디',concrete:'콘크리트',gravel:'자갈',snow:'눈'};
 const DEF=()=>({v:1,region:'정읍',date:todayStr(),weather:'clear',minute:750,speed:600,view:'bird',tab:'struct',
- az:30,gaz:30,gslope:0,tilt:20,h:1,gap:4,ground:'grass',
+ az:30,gaz:30,gslope:0,tilt:20,h:1,gap:4,ground:'grass',frame:'level',
  modType:'bi',preset:1,custom:null,n:16,wiring:'tier',bif:80,rearShade:5,degr:0.4,age:1,soil:2,
  invPreset:1,inv:{pac:50,mmin:200,mmax:1000,vmax:1100,eta:98.7,nm:4,spm:2,imax:32},map:[0,1,2,3],dayMode:'curve',
  objs:[{id:1,type:'tree',kind:'decid',h:5,years:3,x:0,y:0,placed:false},{id:2,type:'inverter',x:0,y:0,anchor:true,def:true,placed:true},{id:3,type:'pole',h:12,tr:true,x:0,y:0,anchor:true,def:true,placed:true}],sel:1,nextId:4,
@@ -619,7 +628,7 @@ function ensurePlaced(){
 function weedH(){const w=S.weed;return !w.on?0:w.mode==='auto'?Math.min(1.5,0.1+0.06*w.weeks):w.h;}
 function makeTufts(){
  const hw=weedH();if(hw<=0.02)return [];const sp=[0.9,0.6,0.42][S.weed.dens]||0.6;let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;const out=[];
- for(let k=0;k<2;k++)for(let u=-G.Wrow/2-0.3;u<=G.Wrow/2+0.3;u+=sp)for(let v=G.v0[k]-1.0;v<=G.v0[k]+G.Ltot*G.ct+0.3;v+=sp){const uu=u+(rnd()-0.5)*sp*0.8,vv=v+(rnd()-0.5)*sp*0.8,p=G.P(uu,vv,0);p[2]=G.zg(p[0],p[1]);out.push({p,h:hw*(0.72+0.38*rnd()),u:uu,v:vv,k});}
+ const vA=G.v0[0]-1.0,vB=G.v0[1]+G.Ltot*G.ct+0.3,mid=(G.v0[0]+G.Ltot*G.ct+G.v0[1])/2;for(let u=-G.Wrow/2-0.3;u<=G.Wrow/2+0.3;u+=sp)for(let v=vA;v<=vB;v+=sp){const k=v<mid?0:1;const uu=u+(rnd()-0.5)*sp*0.8,vv=v+(rnd()-0.5)*sp*0.8,p=G.P(uu,vv,0);p[2]=G.zg(p[0],p[1]);out.push({p,h:hw*(0.72+0.38*rnd()),u:uu,v:vv,k});}
  return out;}
 function anchorObjs(){
  const inv=S.objs.find(o=>o.type==='inverter');let iu=G.Wrow/2+3.75,iv=G.v0[1]+G.Ltot*G.ct/2;
@@ -674,10 +683,11 @@ function slopeSVG(){
  return `<svg id="slopeSvg" width="150" height="64" viewBox="0 0 150 64" role="img" aria-label="지면 기울기 ${slopeText()}"><path d="M${l[0]} ${l[1]} L${r[0]} ${r[1]} L${r[0]} 60 L${l[0]} 60 Z" fill="#2E3B2A"/><line x1="${l[0]}" y1="${l[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#8FD8A8" stroke-width="2.5"/><text x="2" y="12" font-size="11" fill="#9FAAA6">${dirName(S.gaz)}</text><text x="148" y="12" font-size="11" fill="#9FAAA6" text-anchor="end">${opp(S.gaz)}</text></svg>`;
 }
 function dialBlock(key,title){
- return `<span class="lab">${title}</span><div style="display:flex;align-items:center;gap:6px">${dialSVG(key)}<div style="display:flex;flex-direction:column;gap:4px"><output id="out-${key}" style="font-size:18px;font-weight:500;color:${key==='gaz'?'#8FD8A8':'#F2C46B'};white-space:nowrap">${S[key]}분 (${dirName(S[key])})</output><span class="lab" id="deg-${key}">${azText(key)}</span><div style="display:flex;gap:4px"><button class="sm" data-act="${key}-" aria-label="1분 줄이기">−</button><button class="sm" data-act="${key}+" aria-label="1분 늘리기">+</button></div></div></div>`;
+ return `<span class="lab">${title}</span><div style="display:flex;align-items:center;gap:6px">${dialSVG(key)}<div style="display:flex;flex-direction:column;gap:4px"><output id="out-${key}" style="display:block;min-width:112px;font-size:18px;font-weight:500;color:${key==='gaz'?'#8FD8A8':'#F2C46B'};white-space:nowrap">${S[key]}분 (${dirName(S[key])})</output><span class="lab" id="deg-${key}">${azText(key)}</span><div style="display:flex;gap:4px"><button type="button" class="azb" data-az="${key}" data-d="1" aria-label="방위 1분 늘리기 (서쪽으로)"${S[key]>=45?' disabled':''}><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="azb" data-az="${key}" data-d="-1" aria-label="방위 1분 줄이기 (동쪽으로)"${S[key]<=15?' disabled':''}><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></div>`;
 }
 function gapNoteText(rec){const sd=Math.hypot(S.gap,G.g1*S.gap);return `권장 ≥ ${fx(rec,1)} m · 동지 10–14시 그림자 없음${S.gslope?` · 경사면 거리 ${fx(sd,2)} m`:''}`;}
-function hNoteText(){const hr=G.hr,hc=G.hc,f=a=>Math.abs(a[0]-a[1])<0.05?fx(a[0],1):`${fx(a[0],1)} / ${fx(a[1],1)}`;return `뒷기둥 ${f(hr)} m (자동) · 모듈 하단 ${f(hc.map(v=>Math.round(v*100)/100))} m`;}
+function hNoteText(){const rg=R=>{const lo=Math.min(R[0][0],R[1][0]),hi=Math.max(R[0][1],R[1][1]);return hi-lo<0.05?fx(lo,1):`${fx(lo,1)}~${fx(hi,1)}`;};const vary=G.hf[0][1]-G.hf[0][0]>0.05||G.hf[1][1]-G.hf[1][0]>0.05;return `${vary?`앞기둥 ${rg(G.hf)} m · `:''}뒷기둥 ${rg(G.hrR)} m (자동) · 모듈 하단 최소 ${fx(Math.min(...G.hc),1)} m`;}
+function frameNoteText(){if(S.frame!=='follow')return '구조물 좌우를 수평으로 유지 · 가장 높은 땅의 앞기둥이 설정 높이';const m=G.effAz/6;return `모든 앞기둥·뒷기둥을 같은 길이로 · 실제 모듈 방위 ${fx(m,1)}분 (${dirName(Math.round(m))}) · 경사 ${fx(G.effTilt,1)}°`;}
 function tabStruct(){
  const rec=recGap(S,G);
  return `${dialBlock('az','모듈 방위')}
@@ -685,10 +695,11 @@ function tabStruct(){
  <div class="note ${S.gap>=rec?'ok':'warn'}" id="gapNote">${gapNoteText(rec)}</div>
  ${sel('ground','지면 재질',Object.entries(GRN))}
  <div class="hr"></div>
- ${dialBlock('gaz','지면 방위 (바늘 쪽 = 선의 왼쪽)')}
- ${rng('gslope','지면 경사',-20,20,1,'sdeg','+ 왼쪽(바늘 쪽)이 낮음 · − 왼쪽이 높음')}
- <div style="display:flex;align-items:center;gap:10px"><span id="slopeWrap">${slopeSVG()}</span><span class="note" id="slopeTxt">${slopeText()}</span></div>
- <div class="note">구조물 2개 앞뒤 · 2단 세로 · 방위는 1분(6°) 단위로 바늘을 끌거나 ± 버튼으로 조절</div>`;
+ ${dialBlock('gaz','지면 방위 (바늘 쪽 = 낮은 쪽)')}
+ ${rng('gslope','지면 경사',-20,20,1,'sdeg','+ 바늘 쪽이 낮음 · − 바늘 쪽이 높음')}
+ <div class="note" id="slopeTxt">${slopeText()}</div>
+ <span class="lab">구조물 형식</span>${seg('frame',[['level','수평 유지'],['follow','지형 순응']])}<div class="note" id="frameNote">${frameNoteText()}</div>
+ <div class="note">구조물 2개 앞뒤 · 2단 세로 · 방위는 1분(6°) 단위로 바늘을 끌거나 ‹ › 버튼으로 조절</div>`;
 }
 function tabMod(){
  const p=G.p,bi=S.modType==='bi',odd=S.wiring==='mixed'&&S.n%2===1;
@@ -786,7 +797,7 @@ set.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tab){S.tab=t.dataset.tab;renderTab();save();return;}
  const sg=t.closest('.seg[data-k]');
- if(sg){let v=t.dataset.v;if(sg.dataset.t==='n')v=+v;setVal(sg.dataset.k,v);renderTab();changed();return;}
+ if(sg){let v=t.dataset.v;if(sg.dataset.t==='n')v=+v;setVal(sg.dataset.k,v);rebuild();renderTab();changed();return;}
  if(t.dataset.objtog){const o=selObj();if(o){o[t.dataset.objtog]=!o[t.dataset.objtog];renderTab();changed();}return;}
  if(t.dataset.tog){setP(t.dataset.tog,!getP(t.dataset.tog));renderTab();changed();return;}
  if(t.dataset.selobj){S.sel=+t.dataset.selobj;renderTab();dirty=true;save();return;}
@@ -804,8 +815,11 @@ set.addEventListener('click',e=>{
 function stpSync(el){const r=el.parentNode,v=+el.value,bs=r.querySelectorAll('.stp');if(bs.length===2){bs[0].disabled=v<=+el.min+1e-9;bs[1].disabled=v>=+el.max-1e-9;}}
 {let t1=0,t2=0;const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=0;};
  const bump=b=>{const el=b.parentNode.querySelector('input[type=range]');if(!el)return false;const st=+el.step||1,mn=+el.min,mx=+el.max,d=+b.dataset.d,dec=(String(el.step).split('.')[1]||'').length;const nv=Math.min(mx,Math.max(mn,Math.round((+el.value+d*st)/st)*st));if(Math.abs(nv-+el.value)<1e-9){stop();return false;}el.value=nv.toFixed(dec);el.dispatchEvent(new Event('input',{bubbles:true}));return true;};
- set.addEventListener('pointerdown',e=>{const b=e.target.closest('.stp');if(!b||b.disabled)return;e.preventDefault();stop();if(!bump(b))return;t1=setTimeout(()=>{t2=setInterval(()=>{if(!b.isConnected||!bump(b))stop();},70);},400);});
- ['pointerup','pointercancel','pointerleave'].forEach(ev=>set.addEventListener(ev,e=>{if(ev!=='pointerleave'||e.target.closest&&e.target.closest('.stp'))stop();},true));
+ set.addEventListener('pointerdown',e=>{const b=e.target.closest('.stp');if(!b||b.disabled)return;e.preventDefault();stop();try{b.setPointerCapture(e.pointerId);}catch(_){}if(!bump(b))return;t1=setTimeout(()=>{t2=setInterval(()=>{if(!b.isConnected||!bump(b))stop();},70);},400);});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>set.addEventListener(ev,e=>{if(ev!=='pointerleave'||e.target.matches&&e.target.matches('.stp,.azb'))stop();},true));
+ const azStep=b=>{const k=b.dataset.az,nv=clamp(S[k]+(+b.dataset.d),15,45);if(nv===S[k]){stop();return false;}S[k]=nv;updDial(k);changed();return true;};
+ set.addEventListener('pointerdown',e=>{const b=e.target.closest('.azb');if(!b||b.disabled)return;e.preventDefault();stop();try{b.setPointerCapture(e.pointerId);}catch(_){}if(!azStep(b))return;t1=setTimeout(()=>{t2=setInterval(()=>{if(!azStep(b))stop();},110);},400);});
+ set.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.azb');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();azStep(b);}});
  set.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.stp');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();bump(b);}});
 }
 set.addEventListener('input',e=>{
@@ -825,10 +839,11 @@ set.addEventListener('change',e=>{
  else setVal(el.dataset.k,v);
  setTimeout(()=>{rebuild();renderTab();changed();},0);
 });
-function updGapNote(){const n=$('#gapNote');if(!n)return;rebuild();const hn=$('#hNote');if(hn)hn.textContent=hNoteText();const r=recGap(S,G);n.textContent=gapNoteText(r);n.className='note '+(S.gap>=r?'ok':'warn');}
+function updGapNote(){const n=$('#gapNote');if(!n)return;rebuild();const hn=$('#hNote');if(hn)hn.textContent=hNoteText();const fn=$('#frameNote');if(fn)fn.textContent=frameNoteText();const r=recGap(S,G);n.textContent=gapNoteText(r);n.className='note '+(S.gap>=r?'ok':'warn');}
 function updSlope(){const w=$('#slopeWrap');if(w)w.innerHTML=slopeSVG();const t=$('#slopeTxt');if(t)t.textContent=slopeText();}
-function updDialText(k){const o=$('#out-'+k);if(o)o.textContent=`${S[k]}분 (${dirName(S[k])})`;const d=$('#deg-'+k);if(d)d.textContent=azText(k);if(k==='gaz'){updSlope();updGapNote();}}
-function updDial(k){k=k||'az';const w=document.getElementById('dial-'+k);if(!w)return;w.outerHTML=dialSVG(k);bindDial(k);updDialText(k);}
+function updDialText(k){const o=$('#out-'+k);if(o)o.textContent=`${S[k]}분 (${dirName(S[k])})`;const d=$('#deg-'+k);if(d)d.textContent=azText(k);if(k==='gaz')updSlope();updGapNote();}
+function updDial(k){k=k||'az';const w=document.getElementById('dial-'+k);if(!w)return;w.outerHTML=dialSVG(k);bindDial(k);updDialText(k);azbSync(k);}
+function azbSync(k){document.querySelectorAll(`.azb[data-az="${k}"]`).forEach(b=>{b.disabled=+b.dataset.d>0?S[k]>=45:S[k]<=15;});}
 function bindDial(only){
  for(const k of only?[only]:['az','gaz']){
   const d=document.getElementById('dial-'+k);if(!d)continue;
@@ -1218,25 +1233,29 @@ function tuft2d(x,X,Y,a,z,h,w){x.beginPath();for(let q=-2;q<=2;q++){x.moveTo(X(a
 function arrowRay(x,p,q){x.setLineDash([5,5]);x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();x.setLineDash([]);const ang=Math.atan2(q[1]-p[1],q[0]-p[0]);for(const f of [0.3,0.55,0.8]){const cx=p[0]+(q[0]-p[0])*f,cy=p[1]+(q[1]-p[1])*f;x.beginPath();x.moveTo(cx+Math.cos(ang)*6,cy+Math.sin(ang)*6);x.lineTo(cx+Math.cos(ang+2.5)*6,cy+Math.sin(ang+2.5)*6);x.lineTo(cx+Math.cos(ang-2.5)*6,cy+Math.sin(ang-2.5)*6);x.closePath();x.fill();}}
 function side(x,W,H,mode){
  const isS=mode==='side'||mode==='sideL',isL=mode==='sideL',ax=isS?G.b:G.r,pr=p=>p[0]*ax[0]+p[1]*ax[1];
- const gl=isS?G.g1:G.g2,zoff=isS?0:G.g1*(G.Ltot*G.ct/2),gz=a=>gl*a+zoff;
+ const gl=isS?G.g1:G.g2,zoff=isS?0:G.g1*(G.v0[0]-1),gz=a=>gl*a+zoff;
  const pts=[];G.mods.forEach(m=>m.corners.forEach(c=>pts.push([pr(c),c[2]])));for(const ob of O)for(const p of objPts(ob))pts.push([pr(p),p[2]]);
  let a0=Math.min(...pts.map(p=>p[0]))-2,a1=Math.max(...pts.map(p=>p[0]))+2;
  const zmin=Math.min(0,gz(a0),gz(a1),...pts.map(p=>p[1])),z1=Math.max(...pts.map(p=>p[1]),gz(a0),gz(a1))+1.5;
  const pd=60,sc=Math.min((W-2*pd)/(a1-a0),(H-2*pd-30)/(z1-zmin)),gy=Math.min(H-pd,H/2+(z1-zmin)*sc/2+30),mid=(a0+a1)/2;
  const X=a=>isL?W/2-(a-mid)*sc:W/2+(a-mid)*sc,Y=z=>gy-(z-zmin)*sc;
  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#A9CBE0');sky.addColorStop(1,'#E8F0F3');x.fillStyle=sky;x.fillRect(0,0,W,H);
- const ga=a0-200,gb=a1+200;x.fillStyle='#9FB487';x.beginPath();x.moveTo(X(ga),Y(gz(ga)));x.lineTo(X(gb),Y(gz(gb)));x.lineTo(X(gb),H+400);x.lineTo(X(ga),H+400);x.closePath();x.fill();x.strokeStyle='#6E8A55';x.lineWidth=2;x.beginPath();x.moveTo(X(ga),Y(gz(ga)));x.lineTo(X(gb),Y(gz(gb)));x.stroke();
+ const ga=a0-200,gb=a1+200,gfill=(f,col,ln)=>{x.fillStyle=col;x.beginPath();x.moveTo(X(ga),Y(f(ga)));x.lineTo(X(gb),Y(f(gb)));x.lineTo(X(gb),H+400);x.lineTo(X(ga),H+400);x.closePath();x.fill();if(ln){x.strokeStyle=ln;x.lineWidth=2;x.beginPath();x.moveTo(X(ga),Y(f(ga)));x.lineTo(X(gb),Y(f(gb)));x.stroke();}};
+ if(!isS){const vF=G.v0[0]-1,vB=G.v0[1]+G.Ltot*G.ct+0.3;if(G.g1*vB>G.g1*vF)gfill(a=>G.g2*a+G.g1*vB,'#B3C59E','#8FA678');}
+ gfill(gz,'#9FB487','#6E8A55');
  const s=NOW.sp.v,sl=pr(s),sz=s[2],hw=weedH(),wsp=[0.6,0.35,0.22][S.weed.dens]||0.35;
  const drawObs=behind=>{for(const ob of O){const o=ob.o,g=ob.geo,d=o.x*G.b[0]+o.y*G.b[1];if(!isS&&(d>G.v0[1])!==behind)continue;if(isS){const d2=o.x*G.r[0]+o.y*G.r[1];if((isL?d2>0:d2<0)!==behind)continue;}const c=pr([o.x,o.y,0]);
   if(o.type==='tree'){x.strokeStyle='#6B4728';x.lineWidth=Math.max(2,g.tw*2*sc);x.beginPath();x.moveTo(X(c),Y(g.base));x.lineTo(X(c),Y(g.trunkTop+0.3));x.stroke();x.fillStyle=g.con?'#2F5A32':'#4F7F3A';x.beginPath();x.ellipse(X(c),Y(g.cz),g.rx*sc,g.rz*sc,0,0,7);x.fill();}
   else{for(const k of POR)for(const p of g.parts){if(p.k!==k)continue;const cs=obbC(p).map(q=>pr(q)),lo=Math.min(...cs),hi=Math.max(...cs),xa=Math.min(X(lo),X(hi)),w=Math.max(2,Math.abs(X(hi)-X(lo)));x.globalAlpha=k==='roof'?0.85:1;x.fillStyle=k==='pole'?'#9A9FA2':PCOL[k];x.fillRect(xa,Y(p.c[2]+p.h[2]),w,Math.max(1.5,2*p.h[2]*sc));x.globalAlpha=1;x.strokeStyle=k==='inv'?'#C27A0E':'#3A3F42';x.lineWidth=0.8;x.strokeRect(xa,Y(p.c[2]+p.h[2]),w,Math.max(1.5,2*p.h[2]*sc));}
    if(o.type==='pole'){const d=o.dir??Math.PI,Pp=[-Math.sin(d),Math.cos(d)],zt=g.base+o.h,e=Math.abs(Pp[0]*ax[0]+Pp[1]*ax[1])*1.1+0.15;x.strokeStyle='#6B7174';x.lineWidth=3;for(const dz of [0.5,1.1]){x.beginPath();x.moveTo(X(c-e),Y(zt-dz));x.lineTo(X(c+e),Y(zt-dz));x.stroke();}}}}};
- const weeds=ranges=>{if(hw<=0.02)return;x.fillStyle='#5E8F3A';let n=0;for(const [r0,r1] of ranges)for(let a=r0;a<=r1;a+=wsp){n++;tuft2d(x,X,Y,a,gz(a)-0.02,hw*(0.75+0.3*((n*37)%10)/10),Math.min(0.5,wsp*1.6));}};
+ const weeds=(ranges,gf=gz)=>{if(hw<=0.02)return;x.fillStyle='#5E8F3A';let n=0;for(const [r0,r1] of ranges)for(let a=r0;a<=r1;a+=wsp){n++;tuft2d(x,X,Y,a,gf(a)-0.02,hw*(0.75+0.3*((n*37)%10)/10),Math.min(0.5,wsp*1.6));}};
  x.font='bold 14px Noto Sans KR, sans-serif';
  if(!isS){
   drawObs(true);
   const draws=k=>G.mods.filter(m=>m.k===k).forEach(m=>{const i=G.mods.indexOf(m);x.beginPath();m.corners.forEach((c,j)=>j?x.lineTo(X(pr(c)),Y(c[2])):x.moveTo(X(pr(c)),Y(c[2])));x.closePath();x.fillStyle=k?'rgba(47,93,128,.45)':(S.opt.heat&&NOW.ratio?heatCol(NOW.ratio[i]):'#2F5D80');x.fill();x.strokeStyle='#1B3E55';x.lineWidth=0.7;x.stroke();});
-  draws(1);weeds([[-G.Wrow/2-0.3,G.Wrow/2+0.3]]);draws(0);drawObs(false);
+  const posts=k=>{const al=k?0.45:1;x.globalAlpha=al;x.strokeStyle='#5A6368';x.lineWidth=k?2:3;for(const uu of [-G.Wrow/2+0.3,0,G.Wrow/2-0.3])for(const ps of G.ps){const t=G.on(k,uu,ps),a=pr(t),zb=Math.max(G.zg(t[0],t[1]),gz(a));if(zb>=t[2])continue;x.beginPath();x.moveTo(X(a),Y(zb));x.lineTo(X(a),Y(t[2]));x.stroke();}x.globalAlpha=1;};
+  {const vB=G.v0[1]+G.Ltot*G.ct+0.3;if(G.g1*vB>G.g1*(G.v0[0]-1))weeds([[-G.Wrow/2-0.3,G.Wrow/2+0.3]],a=>G.g2*a+G.g1*vB);}
+  posts(1);draws(1);weeds([[-G.Wrow/2-0.3,G.Wrow/2+0.3]]);posts(0);draws(0);drawObs(false);
   const L=dirName(S.az+15),R=dirName(S.az-15);
   x.fillStyle='#17211C';x.textAlign='left';x.fillText(L,14,Y(gz(a0))-10);x.textAlign='right';x.fillText(R,W-14,Y(gz(a1))-10);
   x.font='12px Noto Sans KR, sans-serif';x.fillText(`앞(${dirName(S.az)})에서 뒤(${opp(S.az)})를 바라본 모습 · 뒤 구조물은 옅게`,W-14,24);x.textAlign='left';
@@ -1252,7 +1271,7 @@ function side(x,W,H,mode){
   [0,1].forEach(k=>{const v0=G.v0[k],bk=G.base[k];for(const ps of G.ps){const vv=v0+ps*G.ct;x.strokeStyle='#5A6368';x.lineWidth=3;x.beginPath();x.moveTo(X(vv),Y(gz(vv)));x.lineTo(X(vv),Y(G.z0[k]+ps*G.st));x.stroke();}
    for(let t=0;t<2;t++){const s0=t?G.L+0.02:0,a=[v0+s0*G.ct,G.z0[k]+s0*G.st],b=[v0+(s0+G.L)*G.ct,G.z0[k]+(s0+G.L)*G.st];const si=G.mixed?null:k*2+(t?0:1);x.strokeStyle=si===null?'#2F5D80':SCOL[si];x.lineWidth=7;x.beginPath();x.moveTo(X(a[0]),Y(a[1]));x.lineTo(X(b[0]),Y(b[1]));x.stroke();}
    x.fillStyle='#17211C';x.font='12px Noto Sans KR, sans-serif';x.textAlign='center';x.fillText(k?'두 번째':'첫 번째',X(v0+G.Ltot*G.ct/2),Y(G.z0[k]+G.rise)-14);x.textAlign='left';});
-  weeds([[G.v0[0]-1.0,G.v0[0]+G.Ltot*G.ct+0.3],[G.v0[1]-1.0,G.v0[1]+G.Ltot*G.ct+0.3]]);
+  weeds([[G.v0[0]-1.0,G.v0[1]+G.Ltot*G.ct+0.3]]);
   drawObs(false);
   const e0=G.Ltot*G.ct,e1=G.v0[1],ly=Math.max(Y(gz(e0)),Y(gz(e1)))+16;x.strokeStyle='#17211C';x.lineWidth=1;x.beginPath();x.moveTo(X(e0),ly);x.lineTo(X(e1),ly);x.stroke();x.font='12px Noto Sans KR, sans-serif';x.fillStyle='#17211C';x.textAlign='center';x.fillText(`간격 ${fx(S.gap,1)} m${S.gslope?` (경사면 ${fx(Math.hypot(S.gap,G.g1*S.gap),2)} m)`:''}`,(X(e0)+X(e1))/2,ly+16);x.textAlign=isL?'left':'right';x.fillText(`경사 ${S.tilt}° · 앞기둥 ${fx(S.h,1)} m · 뒷기둥 ${fx(G.hr[0],1)} m`,X(0)+(isL?12:-12),Y(gz(0))+32);
   x.font='bold 14px Noto Sans KR, sans-serif';const fr=`${dirName(S.az)} (앞)`,bk=`${opp(S.az)} (뒤)`;x.textAlign='left';x.fillText(isL?bk:fr,14,Y(gz(isL?a1:a0))-10);x.textAlign='right';x.fillText(isL?fr:bk,W-14,Y(gz(isL?a0:a1))-10);
