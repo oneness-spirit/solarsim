@@ -51,7 +51,7 @@ button,input,select,textarea{font:inherit;color:inherit}
  <label for="date">날짜 <input id="date" type="date"></label>
  <div class="seg" id="seasons" role="group" aria-label="절기 바로가기"><button data-d="03-20">춘분</button><button data-d="06-21">하지</button><button data-d="09-23">추분</button><button data-d="12-21">동지</button></div>
  <div class="seg wx" id="weather" role="group" aria-label="날씨"><button data-w="clear">맑음</button><button data-w="partly">구름 조금</button><button data-w="overcast">흐림</button><button data-w="rain">비</button><button data-w="snow">눈</button><button data-w="fog">안개·황사</button></div>
- <div class="acts"><button class="btn" id="abBtn">A로 저장</button><button class="btn" id="dataBtn">저장·불러오기</button></div>
+ <div class="acts"><button class="btn" id="abBtn">A로 저장</button><button class="btn" id="dataBtn">저장·불러오기</button><button class="btn" id="srcBtn" title="이 시뮬레이터 파일(index.html)을 내려받습니다">index.html 받기</button></div>
 </header>
 <div class="abbar" id="abBar" hidden></div>
 
@@ -504,6 +504,7 @@ function vCheck(S,G){
 if(typeof module!=='undefined')module.exports={groundOf,REG,PRESETS,INV_PRESETS,sunPos,sunTimes,buildGeom,compileObs,stepCalc,dayRun,yearRun,recGap,vCheck,parseDate,treeH};
 /* ===== 화면 ===== */
 {
+const SRC0='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{t=((Math.round(t)%1440)+1440)%1440;return pad(Math.floor(t/60))+':'+pad(t%60);};
@@ -576,8 +577,8 @@ function dialSVG(key){
 function azText(k){const a=S[k||'az'];return `${a*6}° · ${dirName(a)}`;}
 function slopeText(){const g=S.gslope;if(!g)return '평지';return g>0?`${dirName(S.gaz)}쪽으로 ${g}° 내려감`:`${opp(S.gaz)}쪽으로 ${-g}° 내려감`;}
 function slopeSVG(){
- const g=S.gslope,w=150,cy=34,half=62,off=Math.tan(g*D2R)*half,l=[75-half,cy-off],r=[75+half,cy+off];
- return `<svg id="slopeSvg" width="150" height="64" viewBox="0 0 150 64" role="img" aria-label="지면 기울기 ${slopeText()}"><path d="M${l[0]} ${l[1]} L${r[0]} ${r[1]} L${r[0]} 60 L${l[0]} 60 Z" fill="#2E3B2A"/><line x1="${l[0]}" y1="${l[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#8FD8A8" stroke-width="2.5"/><text x="2" y="12" font-size="11" fill="#9FAAA6">${opp(S.gaz)}</text><text x="148" y="12" font-size="11" fill="#9FAAA6" text-anchor="end">${dirName(S.gaz)}</text></svg>`;
+ const g=S.gslope,w=150,cy=34,half=62,off=Math.tan(g*D2R)*half,l=[75-half,cy+off],r=[75+half,cy-off];
+ return `<svg id="slopeSvg" width="150" height="64" viewBox="0 0 150 64" role="img" aria-label="지면 기울기 ${slopeText()}"><path d="M${l[0]} ${l[1]} L${r[0]} ${r[1]} L${r[0]} 60 L${l[0]} 60 Z" fill="#2E3B2A"/><line x1="${l[0]}" y1="${l[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#8FD8A8" stroke-width="2.5"/><text x="2" y="12" font-size="11" fill="#9FAAA6">${dirName(S.gaz)}</text><text x="148" y="12" font-size="11" fill="#9FAAA6" text-anchor="end">${opp(S.gaz)}</text></svg>`;
 }
 function dialBlock(key,title){
  return `<span class="lab">${title}</span><div style="display:flex;align-items:center;gap:6px">${dialSVG(key)}<div style="display:flex;flex-direction:column;gap:4px"><output id="out-${key}" style="font-size:18px;font-weight:500;color:${key==='gaz'?'#8FD8A8':'#F2C46B'};white-space:nowrap">${S[key]}분 (${dirName(S[key])})</output><span class="lab" id="deg-${key}">${azText(key)}</span><div style="display:flex;gap:4px"><button class="sm" data-act="${key}-" aria-label="1분 줄이기">−</button><button class="sm" data-act="${key}+" aria-label="1분 늘리기">+</button></div></div></div>`;
@@ -590,8 +591,8 @@ function tabStruct(){
  <div class="note ${S.gap>=rec?'ok':'warn'}" id="gapNote">${gapNoteText(rec)}</div>
  ${sel('ground','지면 재질',Object.entries(GRN))}
  <div class="hr"></div>
- ${dialBlock('gaz','지면 방위 (바늘 쪽 = 선의 오른쪽)')}
- ${rng('gslope','지면 경사',-20,20,1,'sdeg','+ 왼쪽이 높고 오른쪽이 낮음 · − 왼쪽이 낮고 오른쪽이 높음')}
+ ${dialBlock('gaz','지면 방위 (바늘 쪽 = 선의 왼쪽)')}
+ ${rng('gslope','지면 경사',-20,20,1,'sdeg','+ 왼쪽(바늘 쪽)이 낮음 · − 왼쪽이 높음')}
  <div style="display:flex;align-items:center;gap:10px"><span id="slopeWrap">${slopeSVG()}</span><span class="note" id="slopeTxt">${slopeText()}</span></div>
  <div class="note">구조물 2개 앞뒤 · 2단 세로 · 방위는 1분(6°) 단위로 바늘을 끌거나 ± 버튼으로 조절</div>`;
 }
@@ -815,6 +816,18 @@ $('#dlgCsv').addEventListener('click',()=>{if(DAY)copy(csvText(),'오늘 데이�
 $('#dlgDl').addEventListener('click',async()=>{if(!DAY||!STORE.dl)return;try{await STORE.dl.save({filename:`발전량_${S.region}_${S.date}.csv`,data:'﻿'+csvText()});msg('CSV 파일을 내려받았습니다.');}catch(e){msg('내려받기를 하지 못했습니다.');}});
 $('#dlgReset').addEventListener('click',()=>{S=DEF();full();msg('처음 상태로 되돌렸습니다.');});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)dlg.hidden=true;});
+
+/* 시뮬레이터 파일 내려받기 */
+async function pageSource(){try{const r=await fetch(location.href,{cache:'no-store'});if(r.ok){const t=await r.text();if(t.includes('태양광 발전소 시뮬레이터')&&t.includes('stepCalc'))return t;}}catch(e){}return SRC0;}
+$('#srcBtn').addEventListener('click',async()=>{
+ const b=$('#srcBtn'),old=b.textContent;b.textContent='준비 중…';
+ try{const src=await pageSource();
+  if(STORE.dl){await STORE.dl.save({filename:'index.html',data:src});}
+  else{const u=URL.createObjectURL(new Blob([src],{type:'text/html'}));const a=document.createElement('a');a.href=u;a.download='index.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+  b.textContent='받았습니다';}
+ catch(e){b.textContent='받지 못했습니다';}
+ setTimeout(()=>{b.textContent=old;},2000);
+});
 async function initStore(){
  let tries=0;while(!(window.claude&&window.claude.use)&&tries<20){await new Promise(r=>setTimeout(r,500));tries++;}
  if(!(window.claude&&window.claude.use))return;
@@ -1036,7 +1049,7 @@ function side(x,W,H,mode){
  let a0=Math.min(...pts.map(p=>p[0]))-2,a1=Math.max(...pts.map(p=>p[0]))+2;
  const zmin=Math.min(0,gz(a0),gz(a1),...pts.map(p=>p[1])),z1=Math.max(...pts.map(p=>p[1]),gz(a0),gz(a1))+1.5;
  const pd=60,sc=Math.min((W-2*pd)/(a1-a0),(H-2*pd-30)/(z1-zmin)),gy=Math.min(H-pd,H/2+(z1-zmin)*sc/2+30),mid=(a0+a1)/2;
- const X=a=>isS?W/2-(a-mid)*sc:W/2+(a-mid)*sc,Y=z=>gy-(z-zmin)*sc;
+ const X=a=>W/2+(a-mid)*sc,Y=z=>gy-(z-zmin)*sc;
  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#A9CBE0');sky.addColorStop(1,'#E8F0F3');x.fillStyle=sky;x.fillRect(0,0,W,H);
  const ga=a0-200,gb=a1+200;x.fillStyle='#9FB487';x.beginPath();x.moveTo(X(ga),Y(gz(ga)));x.lineTo(X(gb),Y(gz(gb)));x.lineTo(X(gb),H+400);x.lineTo(X(ga),H+400);x.closePath();x.fill();x.strokeStyle='#6E8A55';x.lineWidth=2;x.beginPath();x.moveTo(X(ga),Y(gz(ga)));x.lineTo(X(gb),Y(gz(gb)));x.stroke();
  const s=NOW.sp.v,sl=pr(s),sz=s[2],hw=weedH(),wsp=[0.6,0.35,0.22][S.weed.dens]||0.35;
@@ -1065,8 +1078,8 @@ function side(x,W,H,mode){
    x.fillStyle='#17211C';x.font='12px Noto Sans KR, sans-serif';x.textAlign='center';x.fillText(k?'두 번째':'첫 번째',X(v0+G.Ltot*G.ct/2),Y(bk+S.h+G.rise)-14);x.textAlign='left';});
   weeds([[G.v0[0]-1.0,G.v0[0]+G.Ltot*G.ct+0.3],[G.v0[1]-1.0,G.v0[1]+G.Ltot*G.ct+0.3]]);
   drawObs(false);
-  const e0=G.Ltot*G.ct,e1=G.v0[1],ly=Math.max(Y(gz(e0)),Y(gz(e1)))+16;x.strokeStyle='#17211C';x.lineWidth=1;x.beginPath();x.moveTo(X(e0),ly);x.lineTo(X(e1),ly);x.stroke();x.font='12px Noto Sans KR, sans-serif';x.fillStyle='#17211C';x.textAlign='center';x.fillText(`간격 ${fx(S.gap,1)} m${S.gslope?` (경사면 ${fx(Math.hypot(S.gap,G.g1*S.gap),2)} m)`:''}`,(X(e0)+X(e1))/2,ly+16);x.textAlign='left';x.fillText(`경사 ${S.tilt}° · 높이 ${fx(S.h,1)} m`,X(0)+12,Y(gz(0))+32);
-  x.font='bold 14px Noto Sans KR, sans-serif';x.textAlign='left';x.fillText(`${opp(S.az)} (뒤)`,14,Y(gz(a1))-10);x.textAlign='right';x.fillText(`${dirName(S.az)} (앞)`,W-14,Y(gz(a0))-10);
+  const e0=G.Ltot*G.ct,e1=G.v0[1],ly=Math.max(Y(gz(e0)),Y(gz(e1)))+16;x.strokeStyle='#17211C';x.lineWidth=1;x.beginPath();x.moveTo(X(e0),ly);x.lineTo(X(e1),ly);x.stroke();x.font='12px Noto Sans KR, sans-serif';x.fillStyle='#17211C';x.textAlign='center';x.fillText(`간격 ${fx(S.gap,1)} m${S.gslope?` (경사면 ${fx(Math.hypot(S.gap,G.g1*S.gap),2)} m)`:''}`,(X(e0)+X(e1))/2,ly+16);x.textAlign='right';x.fillText(`경사 ${S.tilt}° · 높이 ${fx(S.h,1)} m`,X(0)-12,Y(gz(0))+32);
+  x.font='bold 14px Noto Sans KR, sans-serif';x.textAlign='left';x.fillText(`${dirName(S.az)} (앞)`,14,Y(gz(a0))-10);x.textAlign='right';x.fillText(`${opp(S.az)} (뒤)`,W-14,Y(gz(a1))-10);
   x.font='12px Noto Sans KR, sans-serif';x.fillText(`옆에서 본 모습 · 지면 ${slopeText()}`,W-14,24);x.textAlign='left';
  }
 }
