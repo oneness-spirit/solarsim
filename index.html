@@ -46,7 +46,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr);padding:8px}.top .acts{margin-left:0}}
 </style>
 <header class="top">
- <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1215</span></h1>
+ <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C27A0E" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>태양광 발전소 시뮬레이터<span id="ver" style="font-size:11px;font-weight:400;color:var(--mut);margin-left:4px">v1218</span></h1>
  <label for="region">지역 <select id="region"></select></label>
  <label for="date">날짜 <input id="date" type="date"></label>
  <div class="seg" id="seasons" role="group" aria-label="절기 바로가기"><button data-d="03-20">춘분</button><button data-d="06-21">하지</button><button data-d="09-23">추분</button><button data-d="12-21">동지</button></div>
@@ -174,7 +174,7 @@ details.adv summary{cursor:pointer;color:#9FAAA6;font-size:11px;padding:4px 0}
 </style>
 <aside class="mon" id="mon" aria-label="모니터링">
  <section class="card"><h2>DC · 스트링 <span id="dcHead"></span><span class="pill" id="wirePill"></span></h2><div id="dcTbl"></div><div class="sub" id="dcSub"></div></section>
- <section class="card"><h2>AC · 3상 380 V <span class="pill" id="invState"></span></h2><div id="acTbl"></div><div class="kpi" id="acKpi"></div></section>
+ <section class="card"><h2>AC · 3상 <span id="gridV">380</span> V <span class="pill" id="invState"></span></h2><div id="acTbl"></div><div class="kpi" id="acKpi"></div></section>
  <section class="card"><h2>오늘 <span class="pill" id="dayW"></span></h2><div class="kpi" style="margin-top:0;padding-top:0;border:0" id="dayKpi"></div><div class="chart"><canvas id="hc" aria-label="시간별 발전량"></canvas></div></section>
  <section class="card"><h2>곡선·손실</h2><div class="cseg"><div class="seg" id="cStr"><button data-c="1">S1</button><button data-c="2">S2</button><button data-c="3">S3</button><button data-c="4">S4</button></div><div class="seg" id="cMode"><button data-m="pv">P‑V</button><button data-m="iv">I‑V</button><button data-m="loss">손실</button></div></div><div class="chart" id="cvWrap" style="height:150px"><canvas id="cc" aria-label="스트링 곡선"></canvas></div><div id="lossBox" hidden></div></section>
  <section class="card"><h2>발전 수익</h2><div class="price"><label for="price" style="font-size:13px;font-weight:500">발전단가</label><input id="price" inputmode="decimal"><span style="font-size:12px;color:#9FAAA6">원/kWh</span></div><div class="kpi" id="revKpi"></div><div class="sub">수익 = AC 발전량 × 발전단가. 이번 달·연간은 지역 평균 기상을 가정한 추정입니다.</div></section>
@@ -215,9 +215,11 @@ const PRESETS=[
  {name:'580 W HJT 양면',p:580,voc:52.5,isc:13.95,vmp:43.6,imp:13.31,ns:72,len:2.384,wid:1.134,bi:true,gP:-0.24,bVoc:-0.24,bif:0.85}
 ];
 const INV_PRESETS=[
- {name:'3상 25 kW',pac:25,mmin:200,mmax:850,vmax:1000,eta:98.3},
- {name:'3상 30 kW',pac:30,mmin:200,mmax:850,vmax:1000,eta:98.4},
- {name:'3상 36 kW',pac:36,mmin:200,mmax:950,vmax:1100,eta:98.6}
+ {name:'3상 34 kW',pac:34,mmin:160,mmax:950,vmax:1100,eta:98.5},
+ {name:'3상 50 kW',pac:50,mmin:200,mmax:1000,vmax:1100,eta:98.7},
+ {name:'3상 60 kW',pac:60,mmin:200,mmax:1000,vmax:1100,eta:98.7},
+ {name:'3상 100 kW',pac:100,mmin:200,mmax:1000,vmax:1100,eta:98.8},
+ {name:'3상 125 kW',pac:125,mmin:500,mmax:1500,vmax:1500,eta:99.0}
 ];
 const ALB={grass:0.20,concrete:0.30,gravel:0.25,snow:0.80};
 const WEED_D=[0.35,0.6,0.85];
@@ -517,16 +519,16 @@ const GRN={grass:'잔디',concrete:'콘크리트',gravel:'자갈',snow:'눈'};
 const DEF=()=>({v:1,region:'정읍',date:todayStr(),weather:'clear',minute:750,speed:600,view:'bird',tab:'struct',
  az:30,gaz:30,gslope:0,tilt:20,h:1,gap:4,ground:'grass',
  modType:'bi',preset:1,custom:null,n:16,wiring:'tier',bif:80,rearShade:5,degr:0.4,age:1,soil:2,
- invPreset:1,inv:{pac:30,mmin:200,mmax:850,vmax:1000,eta:98.4},
+ invPreset:1,inv:{pac:50,mmin:200,mmax:1000,vmax:1100,eta:98.7},pv3:1,
  objs:[{id:1,type:'tree',kind:'decid',h:5,years:3,x:0,y:0,placed:false}],sel:1,nextId:2,
  weed:{on:true,mode:'manual',h:0.4,weeks:4,dens:1},
  faults:{open:{on:false,mod:'S1-03'},hot:{on:false,mod:'S2-05'},conn:{on:false,str:2},diode:{on:false,mod:'S3-08'},trip:{on:false}},
- quiz:{on:false,shown:false},ta:TA_M[new Date().getMonth()],ws:2,price:180,pv2:1,curveStr:2,curveMode:'pv',
+ quiz:{on:false,shown:false},ta:TA_M[new Date().getMonth()],ws:2,price:180,pv2:1,grid:380,curveStr:2,curveMode:'pv',
  opt:{heat:true,dist:true,cum:false,grid:true},yaw:28,pitch:22,dist:46,abA:null});
 const merge=(a,b)=>{if(!b||typeof b!=='object')return a;for(const k in b){const x=b[k];if(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])&&x&&typeof x==='object'&&!Array.isArray(x))a[k]=merge(a[k],x);else if(x!==undefined)a[k]=x;}return a;};
 let S=DEF();
 try{const j=JSON.parse(localStorage.getItem('pvsim.v1')||'null');if(j&&j.v===1)S=merge(DEF(),j);}catch(e){}
-const fixS=()=>{if(!S.pv2){if(S.price===120)S.price=180;S.pv2=1;}S.az=clamp(Math.round(S.az),15,45);S.gaz=clamp(Math.round(S.gaz??30),15,45);S.gslope=clamp(Math.round(S.gslope||0),-20,20);};fixS();
+const fixS=()=>{if(!S.pv3){const p=INV_PRESETS[1];S.invPreset=1;S.inv={pac:p.pac,mmin:p.mmin,mmax:p.mmax,vmax:p.vmax,eta:p.eta};S.pv3=1;}S.grid=clamp(Math.round(S.grid||380),350,410);if(!S.pv2){if(S.price===120)S.price=180;S.pv2=1;}S.az=clamp(Math.round(S.az),15,45);S.gaz=clamp(Math.round(S.gaz??30),15,45);S.gslope=clamp(Math.round(S.gslope||0),-20,20);};fixS();
 const save=()=>{S.savedAt=Date.now();try{localStorage.setItem('pvsim.v1',JSON.stringify(S));}catch(e){}if(typeof queueSync==='function')queueSync();};
 let G,O,DAY=null,YEAR=null,NOW=null,CUM=null,playing=false,dirty=true;
 const ymd=()=>parseDate(S.date);
@@ -557,7 +559,7 @@ function changed(now){
 }
 
 /* ---------- 설정 패널 ---------- */
-const FM={sdeg:x=>(+x>0?'+':'')+fx(+x,0)+'°',deg:x=>fx(+x,0)+'°',m:x=>fx(+x,1)+' m',m2:x=>fx(+x,2)+' m',pct:x=>fx(+x,0)+'%',pct1:x=>fx(+x,1)+'%/년',c:x=>fx(+x,0)+' °C',ms:x=>fx(+x,1)+' m/s',yr:x=>'+'+fx(+x,0)+'년',age:x=>fx(+x,0)+'년차',wk:x=>fx(+x,0)+'주'};
+const FM={volt:x=>fx(+x,0)+' V',sdeg:x=>(+x>0?'+':'')+fx(+x,0)+'°',deg:x=>fx(+x,0)+'°',m:x=>fx(+x,1)+' m',m2:x=>fx(+x,2)+' m',pct:x=>fx(+x,0)+'%',pct1:x=>fx(+x,1)+'%/년',c:x=>fx(+x,0)+' °C',ms:x=>fx(+x,1)+' m/s',yr:x=>'+'+fx(+x,0)+'년',age:x=>fx(+x,0)+'년차',wk:x=>fx(+x,0)+'주'};
 const rng=(k,label,min,max,step,f,tip)=>`<div class="r"${tip?` title="${tip}"`:''}><label for="k-${k}">${label}</label><input type="range" id="k-${k}" data-k="${k}" data-f="${f}" min="${min}" max="${max}" step="${step}" value="${getP(k)}"><output data-for="${k}">${FM[f](getP(k))}</output></div>`;
 const seg=(k,opts,t)=>`<div class="seg" data-k="${k}" data-t="${t||'s'}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(getP(k))===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
 const sel=(k,label,opts,t)=>`<div class="r"><label for="k-${k}">${label}</label><select id="k-${k}" data-k="${k}" data-t="${t||'s'}">${opts.map(([v,l])=>`<option value="${v}"${String(getP(k))===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
@@ -611,7 +613,7 @@ function tabInv(){
  const v=vCheck(S,G),i=S.inv;
  const row=(k,val,c)=>`<div class="chk ${c}"><span>${k}</span><span class="mono">${val}</span></div>`;
  return `${sel('invPreset','프리셋',INV_PRESETS.map((x,j)=>[j,x.name]).concat([[9,'직접 입력']]),'n')}
- <div class="note">380 V · 60 Hz · MPPT ${i.mmin}–${i.mmax} V · 최대 입력 ${i.vmax} V · 최대 효율 ${fx(i.eta,1)}%</div>
+ ${rng('grid','계통 전압',350,410,1,'volt','계통 선간 기준 전압. 380 V 기준 ±8% 범위')}<div class="note">계통 <span id="gridNote">${S.grid} V (상 ${fx(S.grid/Math.sqrt(3),1)} V)</span> · 60 Hz · MPPT ${i.mmin}–${i.mmax} V · 최대 입력 ${i.vmax} V · 최대 효율 ${fx(i.eta,1)}%</div>
  <span class="lab">MPPT 연결</span><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;text-align:center">${[0,1,2,3].map(k=>`<span style="padding:5px 0;border-radius:4px;border:1px solid ${SCOL[k]}">S${k+1}→${k+1}</span>`).join('')}</div>
  <div class="note">스트링마다 MPPT를 따로 써서, 그림자 진 스트링이 다른 스트링을 끌어내리지 않습니다.</div>
  <span class="lab">설계 검증 (스트링 ${S.n}장)</span>
@@ -694,6 +696,7 @@ set.addEventListener('input',e=>{
  const out=el.parentNode.querySelector('output');if(out)out.textContent=FM[el.dataset.f](v);
  if(['gap','tilt','gslope','h'].includes(el.dataset.k))updGapNote();
  if(el.dataset.k==='gslope')updSlope();
+ if(el.dataset.k==='grid'){const g=$('#gridNote');if(g)g.textContent=`${S.grid} V (상 ${fx(S.grid/Math.sqrt(3),1)} V)`;}
  if(el.dataset.k.startsWith('weed')||el.dataset.k==='h'){const n=$('#weedNote');if(n){const w=S.weed,wh=w.mode==='auto'?Math.min(1.5,0.1+0.06*w.weeks):w.h;n.textContent=`${w.mode==='auto'?`현재 키 ${fx(wh,2)} m · `:''}설치 높이까지 ${fx(S.h-wh,2)} m ${wh>=S.h?'· 아래 단을 가립니다':'여유'}`;n.className='note '+(wh>=S.h?'warn':'');}}
  changed();
 });
@@ -860,16 +863,16 @@ function renderMon(){
  $('#dcTbl').className='tbl';$('#dcTbl').style.gridTemplateColumns='minmax(0,1.7fr) repeat(3,minmax(0,1fr))';$('#dcTbl').innerHTML=t;
  const rearEff=bi?S.bif/100*n.rear*(1-S.rearShade/100):0;
  $('#dcSub').innerHTML=`DC 합계 <b class="mono" style="color:#E7ECEA;font-size:14px">${fx(n.pdc,2)} kW</b> · 앞면 ${fx(n.poa,0)} W/m²${bi?` · 뒷면 ${fx(n.rear,0)} W/m² · 양면 이득 +${fx(n.poa>5?rearEff/n.poa*100:0,1)}%`:''} · 셀 ${fx(n.tc,0)} °C`;
- const ip=$('#invState');
+ $('#gridV').textContent=S.grid;const ip=$('#invState');
  if(n.trip){ip.textContent='트립';ip.className='pill r';}else if(n.pac>0){ip.textContent=n.clip>0.01?'클리핑':'운전';ip.className='pill '+(n.clip>0.01?'y':'g');}else{ip.textContent='대기';ip.className='pill';}
  const pac=n.pac,pf=pac>0?0.99:0,imb=[1.003,0.998,0.999],g=grid3();
- const V=[0,1,2].map(k=>220+1.6*pac/S.inv.pac+0.5*Math.sin(S.minute/11+k*2.1)+[0.6,-0.3,0.1][k]);
+ const vb=S.grid/Math.sqrt(3),kv=vb/220,V=[0,1,2].map(k=>vb+(1.6*pac/S.inv.pac+0.5*Math.sin(S.minute/11+k*2.1)+[0.6,-0.3,0.1][k])*kv);
  const I=[0,1,2].map(k=>pac>0?pac*1000/3*imb[k]/(V[k]*pf):0);
  const PHC=['#8B5A2B','#0B0B0B','#6E6E6E'];
- let a='<span></span><span class="h">상전압</span><span class="h">상전류</span>';
- ['R','S','T'].forEach((p,k)=>{a+=`<span><i class="ph" style="background:${PHC[k]};${k===1?'outline:1px solid #6E7C80':''}">${p}</i></span><span class="n">${fx(V[k],1)} V</span><span class="n">${fx(I[k],1)} A</span>`;});
- a+=`<span style="font-size:11px;color:#9FAAA6">선간</span><span class="n">${fx(Math.sqrt(3)*(V[0]+V[1]+V[2])/3,1)} V</span><span></span>`;
- $('#acTbl').className='tbl';$('#acTbl').style.gridTemplateColumns='40px repeat(2,minmax(0,1fr))';$('#acTbl').innerHTML=a;
+ const LL=(a,b)=>Math.sqrt(a*a+b*b+a*b),VL=[LL(V[0],V[1]),LL(V[1],V[2]),LL(V[2],V[0])],LN=['R‑S','S‑T','T‑R'];
+ let a='<span></span><span class="h">상전압</span><span class="h">상전류</span><span class="h" title="두 상 사이 전압">선간전압</span>';
+ ['R','S','T'].forEach((p,k)=>{a+=`<span><i class="ph" style="background:${PHC[k]};${k===1?'outline:1px solid #6E7C80':''}">${p}</i></span><span class="n">${fx(V[k],1)} V</span><span class="n">${fx(I[k],1)} A</span><span class="n"><span style="font-size:10px;color:#9FAAA6;margin-right:4px">${LN[k]}</span>${fx(VL[k],1)} V</span>`;});
+ $('#acTbl').className='tbl';$('#acTbl').style.gridTemplateColumns='30px repeat(3,minmax(0,1fr))';$('#acTbl').innerHTML=a;
  $('#acKpi').innerHTML=`<div><div class="k">AC 전력</div><div class="v">${fx(pac,2)} kW</div>${n.clip>0.01?`<div class="k warn">클리핑 ${fx(n.clip,2)} kW</div>`:''}</div><div><div class="k" title="계통 주파수">주파수</div><div class="v">${pac>0?fx(g.f,2):'–'} Hz</div></div><div><div class="k" title="역률">역률</div><div class="v">${pac>0?'0.99':'–'}</div></div>`;
  if(DAY){
   $('#dayW').textContent=`${S.date.slice(5).replace('-','/')} · ${WXN[S.weather]}`;
